@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Curricular Interactiva</title>
+<style>
+/* ================= FONTS ================= */
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script&family=Playfair+Display&family=Caveat&family=Pacifico&family=Roboto&display=swap');
+
+body {
+  margin:0;
+  padding:20px;
+  font-family:'Monotype Corsiva', 'Dancing Script', cursive;
+  background-color: #e1d1f1;
+  transition: background-color 0.3s;
+}
+
+/* ================= TITULOS ================= */
+h2 {
+  text-align:center;
+  color:#5a2ea6;
+  margin-bottom:30px;
+  transition: color 0.3s;
+}
+
+/* ================= AÑOS ================= */
+.year {
+  display:flex;
+  flex-direction:column;
+  margin-bottom:30px;
+}
+
+.year-title {
+  font-weight:bold;
+  margin-bottom:10px;
+  font-size:1.3em;
+  color:#5a2ea6;
+  transition: color 0.3s;
+}
+
+/* ================= SEMESTRES ================= */
+.semester {
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-bottom:15px;
+}
+
+/* ================= MATERIAS ================= */
+.materia {
+  padding:12px 18px;
+  border-radius:10px;
+  background:#d9d9d9;
+  color:#000;
+  cursor:pointer;
+  min-width:140px;
+  text-align:center;
+  transition:0.3s;
+  opacity:0.7;
+  box-shadow:0 4px 6px rgba(0,0,0,0.1);
+  user-select:none;
+}
+
+.materia.desbloqueada { background:#c7b3e6; opacity:1; }
+.materia.aprobada { background:#8d74b5; text-decoration:line-through; opacity:1; }
+
+/* ================= PROGRESO ================= */
+#progreso-container {
+  margin:20px 0;
+  font-weight:bold;
+  color:#5a2ea6;
+  text-align:center;
+  transition: color 0.3s;
+}
+
+/* ================= BOTON RESET ================= */
+#reset-malla {
+  display:block;
+  margin:10px auto 30px;
+  padding:10px 20px;
+  font-size:1em;
+  cursor:pointer;
+  border:none;
+  border-radius:8px;
+  background-color:#8d74b5;
+  color:white;
+  transition: background-color 0.3s;
+}
+
+/* ================= PANEL LATERAL ================= */
+#panel {
+  position:fixed;
+  top:0;
+  right:-300px;
+  width:300px;
+  height:100%;
+  background:#f5e9ff;
+  box-shadow:-4px 0 12px rgba(0,0,0,0.2);
+  padding:20px;
+  transition: right 0.4s;
+  z-index:1000;
+  overflow-y:auto;
+  font-family:'Roboto','sans-serif';
+  border-left:2px solid #d1b3ff;
+}
+
+#panel.open { right:0; }
+
+#toggle-panel {
+  position:fixed;
+  top:20px;
+  right:20px;
+  padding:10px 15px;
+  background:#c7b3e6;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  color:white;
+  z-index:1001;
+}
+
+/* ================= SELECTORES ================= */
+.panel-section { margin-bottom:20px; }
+.panel-section label { display:block; margin-bottom:5px; font-weight:bold; color:#5a2ea6; }
+.panel-section input[type=color],
+.panel-section select { width:100%; padding:5px; border-radius:6px; border:1px solid #ccc; }
+
+/* ================= RESPONSIVE ================= */
+@media(max-width:600px){
+  .semester { flex-direction:column; }
+  #panel { width:90%; }
+}
+</style>
+</head>
+<body>
+
+<h2>Malla Curricular Interactiva</h2>
+
+<button id="toggle-panel">⚙️ Personalizar</button>
+
+<div id="panel">
+  <div class="panel-section">
+    <label for="fondo">Color de fondo:</label>
+    <input type="color" id="fondo" value="#e1d1f1">
+  </div>
+  <div class="panel-section">
+    <label for="desbloqueadas">Color materias desbloqueadas:</label>
+    <input type="color" id="desbloqueadas" value="#c7b3e6">
+  </div>
+  <div class="panel-section">
+    <label for="aprobadas">Color materias aprobadas:</label>
+    <input type="color" id="aprobadas" value="#8d74b5">
+  </div>
+  <div class="panel-section">
+    <label for="fuente">Fuente:</label>
+    <select id="fuente">
+      <option value="'Calibri', sans-serif">Calibri (Cuerpo)</option>
+      <option value="'Times New Roman', serif">Times New Roman</option>
+      <option value="'Elephant', serif">Elephant</option>
+      <option value="'Monotype Corsiva', 'Dancing Script', cursive" selected>Monotype Corsiva</option>
+      <option value="'Lucida Handwriting', cursive">Lucida Handwriting</option>
+      <option value="'Script MT Bold', 'Pacifico', cursive">Script MT Bold</option>
+    </select>
+  </div>
+  <button id="reset-tema" style="margin-top:10px;padding:8px 15px;background:#8d74b5;color:white;border:none;border-radius:6px;cursor:pointer;">Restablecer tema</button>
+</div>
+
+<div id="progreso-container"></div>
+
+<div id="malla"></div>
+
+<button id="reset-malla">Restablecer malla</button>
+
+<script>
+// ================= MATERIAS =================
+const materias = [
+  {id:'IBCM', nombre:'Introducción a la Biología Celular y Molecular', previas:[], año:1, semestre:1},
+  {id:'SPYH', nombre:'Salud Pública y Humanidades', previas:[], año:1, semestre:1},
+  {id:'IBES', nombre:'Introducción a la Bioestadística', previas:[], año:1, semestre:1},
+  {id:'AT1', nombre:'Aprendizaje en Territorio 1', previas:[], año:1, semestre:1},
+  {id:'AT2', nombre:'Aprendizaje en Territorio 2', previas:['AT1'], año:1, semestre:2},
+  {id:'BCM', nombre:'Biología Celular y Molecular', previas:['IBCM'], año:1, semestre:2},
+  {id:'ANATO', nombre:'Anatomía Clínica y Bioética', previas:['SPYH'], año:2, semestre:1},
+  {id:'HBIO', nombre:'Histología y Biofísica', previas:['BCM'], año:2, semestre:1},
+  {id:'HISTO', nombre:'Histología de Neuro y Cardio', previas:['BCM'], año:2, semestre:2},
+  {id:'NEURO', nombre:'Neurociencias', previas:['BCM'], año:2, semestre:2},
+  {id:'CARDIOYRESP', nombre:'Cardiovascular y Respiratorio', previas:['BCM'], año:2, semestre:2},
+  {id:'DREM', nombre:'Digestivo, Renal, Endocrino, Metabólico y Reproductor', previas:['BCM','ANATO'], año:3, semestre:1},
+  {id:'HEMATOEINMUNO', nombre:'Hematología e Inmunología', previas:['BCM'], año:3, semestre:2},
+  {id:'METCIENT1', nombre:'Metodología Científica 1', previas:['IBES'], año:3, semestre:2, extra:['HBIO','HISTO','NEURO','CARDIOYRESP','DREM']},
+  {id:'MEDPNA', nombre:'Medicina en el Primer Nivel de Atención', previas:['IBCM','SPYH','IBES','AT1','AT2','BCM','ANATO','HBIO','HISTO','NEURO','CARDIOYRESP','DREM','HEMATOEINMUNO','METCIENT1'], año:4, semestre:1},
+  {id:'BCDLP', nombre:'Bases Científicas de la Patología', previas:['IBCM','SPYH','IBES','AT1','AT2','BCM','ANATO','HBIO','HISTO','NEURO','CARDIOYRESP','DREM','HEMATOEINMUNO','METCIENT1'], año:4, semestre:1},
+  {id:'PED', nombre:'Pediatría', previas:['IBCM','SPYH','IBES','AT1','AT2','BCM','ANATO','HBIO','HISTO','NEURO','CARDIOYRESP','DREM','HEMATOEINMUNO','METCIENT1'], año:4, semestre:1},
+  {id:'GINEYNEO', nombre:'Ginecología y Neonatología', previas:['IBCM','SPYH','IBES','AT1','AT2','BCM','ANATO','HBIO','HISTO','NEURO','CARDIOYRESP','DREM','HEMATOEINMUNO','METCIENT1'], año:4, semestre:1},
+  {id:'CLINMED', nombre:'Clínica Médica', previas:['MEDPNA','BCDLP'], año:5, semestre:1},
+  {id:'PATMEDYTER', nombre:'Patología Médica y Terapéutica', previas:['BCDLP'], año:5, semestre:1},
+  {id:'CLINQUIR', nombre:'Clínica Quirúrgica', previas:['MEDPNA','BCDLP'], año:6, semestre:1},
+  {id:'PATQUIR', nombre:'Patología Quirúrgica', previas:['BCDLP'], año:6, semestre:1},
+  {id:'PSICMED', nombre:'Salud Mental en Comunidad – Psicología Médica', previas:['MEDPNA'], año:6, semestre:1},
+  {id:'METCIENT2', nombre:'Metodología Científica 2', previas:['MEDPNA','BCDLP'], año:6, semestre:1, extra:['CLINMED','PATMEDYTER','CLINQUIR','PATQUIR','PSICMED']},
+  {id:'INTERNADO', nombre:'Internado Rotatorio', previas:['IBCM','SPYH','IBES','AT1','AT2','BCM','ANATO','HBIO','HISTO','NEURO','CARDIOYRESP','DREM','HEMATOEINMUNO','METCIENT1','MEDPNA','BCDLP','PED','GINEYNEO','CLINMED','PATMEDYTER','CLINQUIR','PATQUIR','PSICMED','METCIENT2'], año:7, semestre:1}
+];
+
+const container = document.getElementById('malla');
+const años = [...new Set(materias.map(m=>m.año))].sort((a,b)=>a-b);
+
+años.forEach(año => {
+  const yearDiv = document.createElement('div');
+  yearDiv.classList.add('year');
+
+  const title = document.createElement('div');
+  title.classList.add('year-title');
+  title.textContent = `AÑO ${año}`;
+  yearDiv.appendChild(title);
+
+  [1,2].forEach(sem => {
+    const semDiv = document.createElement('div');
+    semDiv.classList.add('semester');
+
+    materias.filter(m=>m.año===año && m.semestre===sem).forEach(mat=>{
+      const mDiv = document.createElement('div');
+      mDiv.classList.add('materia');
+      if(mat.previas.length===0) mDiv.classList.add('desbloqueada');
+      mDiv.textContent = mat.nombre;
+      mDiv.id = mat.id;
+
+      mDiv.addEventListener('click', ()=>{
+        if(mDiv.classList.contains('aprobada')){ mDiv.classList.remove('aprobada'); }
+        else if(mDiv.classList.contains('desbloqueada')){ mDiv.classList.add('aprobada'); }
+        actualizarDesbloqueo();
+        guardarEstado();
+        actualizarProgreso();
+      });
+
+      semDiv.appendChild(mDiv);
+    });
+
+    yearDiv.appendChild(semDiv);
+  });
+
+  container.appendChild(yearDiv);
+});
+
+function actualizarDesbloqueo(){
+  materias.forEach(mat=>{
+    const mDiv = document.getElementById(mat.id);
+    if(mDiv.classList.contains('aprobada')) return;
+    const desbloqueado = mat.previas.every(p=>document.getElementById(p).classList.contains('aprobada'));
+    let extraOk = true;
+    if(mat.extra){
+      extraOk = mat.extra.some(e=>document.getElementById(e).classList.contains('aprobada'));
+    }
+    if(desbloqueado && extraOk){ mDiv.classList.add('desbloqueada'); }
+    else{ mDiv.classList.remove('desbloqueada'); }
+  });
+}
+
+function guardarEstado() {
+  const estado = {};
+  materias.forEach(mat => { estado[mat.id] = document.getElementById(mat.id).classList.contains("aprobada"); });
+  localStorage.setItem("mallaEstado", JSON.stringify(estado));
+  guardarTema();
+}
+
+function cargarEstado() {
+  const estadoGuardado = localStorage.getItem("mallaEstado");
+  if (!estadoGuardado) return;
+  const estado = JSON.parse(estadoGuardado);
+  materias.forEach(mat => { if (estado[mat.id]) document.getElementById(mat.id).classList.add("aprobada"); });
+  actualizarDesbloqueo();
+}
+cargarEstado();
+
+// ================= PROGRESO =================
+function actualizarProgreso(){
+  const total = materias.length;
+  const aprobadas = materias.filter(m=>document.getElementById(m.id).classList.contains('aprobada')).length;
+  const cont = document.getElementById('progreso-container');
+  cont.textContent = `Progreso: ${aprobadas} / ${total} materias (${Math.round(aprobadas/total*100)}%)`;
+}
+actualizarProgreso();
+
+// ================= BOTON RESET =================
+document.getElementById('reset-malla').addEventListener('click', ()=>{
+  if(confirm('¿Restablecer malla? Se perderán los avances.')){
+    materias.forEach(m=>document.getElementById(m.id).classList.remove('aprobada','desbloqueada'));
+    materias.filter(m=>m.previas.length===0).forEach(m=>document.getElementById(m.id).classList.add('desbloqueada'));
+    localStorage.removeItem('mallaEstado');
+    actualizarDesbloqueo();
+    actualizarProgreso();
+  }
+});
+
+// ================= PANEL =================
+const panel = document.getElementById('panel');
+document.getElementById('toggle-panel').addEventListener('click', ()=>panel.classList.toggle('open'));
+
+const colorFondo = document.getElementById('fondo');
+const colorDesbloqueadas = document.getElementById('desbloqueadas');
+const colorAprobadas = document.getElementById('aprobadas');
+const fuenteSelect = document.getElementById('fuente');
+const resetTema = document.getElementById('reset-tema');
+
+colorFondo.addEventListener('input', ()=>{ document.body.style.backgroundColor = colorFondo.value; guardarTema(); });
+colorDesbloqueadas.addEventListener('input', ()=>{ document.querySelectorAll('.materia.desbloqueada').forEach(m=>m.style.background=colorDesbloqueadas.value); guardarTema(); });
+colorAprobadas.addEventListener('input', ()=>{ document.querySelectorAll('.materia.aprobada').forEach(m=>m.style.background=colorAprobadas.value); guardarTema(); });
+fuenteSelect.addEventListener('change', ()=>{ document.body.style.fontFamily = fuenteSelect.value; guardarTema(); });
+
+resetTema.addEventListener('click', ()=>{
+  colorFondo.value="#e1d1f1";
+  colorDesbloqueadas.value="#c7b3e6";
+  colorAprobadas.value="#8d74b5";
+  fuenteSelect.value="'Monotype Corsiva', 'Dancing Script', cursive";
+  document.body.style.backgroundColor=colorFondo.value;
+  document.body.style.fontFamily=fuenteSelect.value;
+  document.querySelectorAll('.materia.desbloqueada').forEach(m=>m.style.background=colorDesbloqueadas.value);
+  document.querySelectorAll('.materia.aprobada').forEach(m=>m.style.background=colorAprobadas.value);
+  guardarTema();
+});
+
+function guardarTema(){
+  const tema = {
+    fondo: colorFondo.value,
+    desbloqueadas: colorDesbloqueadas.value,
+    aprobadas: colorAprobadas.value,
+    fuente: fuenteSelect.value
+  };
+  localStorage.setItem('temaMalla', JSON.stringify(tema));
+}
+
+function cargarTema(){
+  const tema = JSON.parse(localStorage.getItem('temaMalla'));
+  if(!tema) return;
+  colorFondo.value=tema.fondo; colorDesbloqueadas.value=tema.desbloqueadas; colorAprobadas.value=tema.aprobadas; fuenteSelect.value=tema.fuente;
+  document.body.style.backgroundColor=tema.fondo;
+  document.body.style.fontFamily=tema.fuente;
+  document.querySelectorAll('.materia.desbloqueada').forEach(m=>m.style.background=tema.desbloqueadas);
+  document.querySelectorAll('.materia.aprobada').forEach(m=>m.style.background=tema.aprobadas);
+}
+cargarTema();
+
+</script>
+
+</body>
+</html>
